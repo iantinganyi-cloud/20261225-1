@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>音符試煉：勇者救公主</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: #0b0d17;
+      color: #f8fafc;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 800px;
+      aspect-ratio: 4 / 3;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+      border: 3px solid #334155;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+    }
+    canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      text-align: center;
+      background: rgba(11, 13, 23, 0.55);
+      z-index: 10;
+    }
+    .hidden { display: none !important; }
+    .title-box {
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid #f59e0b;
+      border-radius: 14px;
+      padding: 20px 24px;
+      max-width: 560px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(20px, 3.8vw, 32px);
+      color: #fbbf24;
+    }
+    .story {
+      font-size: clamp(13px, 2vw, 15px);
+      line-height: 1.6;
+      color: #e2e8f0;
+      margin: 10px 0 16px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+    .btn-primary { background: #f59e0b; color: #1e1b4b; }
+    .btn-secondary { background: #334155; color: #f8fafc; border: 1px solid #64748b; }
+    .btn-hint { background: #06b6d4; color: #082f49; }
+
+    #bgm-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fbbf24;
+      border: 1px solid #f59e0b;
+      padding: 6px 12px;
+      font-size: 13px;
+      border-radius: 8px;
+    }
+
+    #quiz-overlay { background: rgba(15, 23, 42, 0.78); }
+    .quiz-card {
+      background: #1e293b;
+      border: 2px solid #38bdf8;
+      border-radius: 14px;
+      padding: 18px 20px;
+      width: 94%;
+      max-width: 580px;
+      text-align: left;
+    }
+    .quiz-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 14px;
+      color: #38bdf8;
+      font-weight: bold;
+    }
+    .quiz-question {
+      font-size: clamp(15px, 2.2vw, 18px);
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 520px) {
+      .options-grid { grid-template-columns: 1fr; }
+    }
+    .opt-btn {
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 2px solid #475569;
+      text-align: left;
+      padding: 10px 12px;
+    }
+    .opt-btn.correct { background: #14532d; border-color: #22c55e; }
+    .opt-btn.wrong { background: #7f1d1d; border-color: #ef4444; }
+    .hint-box {
+      background: #083344;
+      border-left: 4px solid #06b6d4;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #cffafe;
+      margin-bottom: 10px;
+    }
+    .feedback-text {
+      font-size: 14px;
+      font-weight: bold;
+      margin-top: 8px;
+      min-height: 20px;
+    }
+    #mobile-controls {
+      display: none;
+      width: 100%;
+      max-width: 800px;
+      padding: 10px 12px;
+      justify-content: space-between;
+      align-items: center;
+    }
+    @media (hover: none) and (pointer: coarse), (max-width: 820px) {
+      #mobile-controls { display: flex; }
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: 48px 48px 48px;
+      grid-template-rows: 48px 48px;
+      gap: 6px;
+    }
+    .ctrl-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: 2px solid #64748b;
+      border-radius: 10px;
+      font-size: 18px;
+      padding: 0;
+      touch-action: none;
+    }
+    .action-btn {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: #f59e0b;
+      color: #1e1b4b;
+      font-size: 15px;
+      border: 3px solid #fef3c7;
+      touch-action: none;
+    }
+    .footer-tip {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 6px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  <button id="bgm-btn" type="button" onclick="toggleBGM()">🔊 音樂：開</button>
+
+  <div id="start-overlay" class="overlay">
+    <div class="title-box">
+      <h1>音符試煉：勇者救公主</h1>
+      <p class="story">
+        暗影魔王將公主關在城堡深處！靠近城堡內的 3 位樂理守衛（各 2 題，共 6 題）作答並救出公主。<br>
+        卡關時可呼叫<strong>提示精靈咪咪</strong>幫忙。
+      </p>
+      <div class="btn-row">
+        <button class="btn-primary" type="button" onclick="startGame()">開始冒險</button>
+        <button class="btn-secondary" type="button" onclick="downloadCSV()">下載 questions.csv</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="quiz-overlay" class="overlay hidden">
+    <div class="quiz-card">
+      <div class="quiz-header">
+        <span id="quiz-guardian-name">守衛</span>
+        <span id="quiz-progress">第 1 / 2 題</span>
+      </div>
+      <div id="quiz-question" class="quiz-question"></div>
+      <div id="options-container" class="options-grid"></div>
+      <div id="hint-box" class="hint-box hidden"></div>
+      <div class="btn-row" style="justify-content: space-between;">
+        <button class="btn-hint" type="button" id="hint-btn" onclick="showHint()">呼叫提示精靈咪咪</button>
+        <button class="btn-primary hidden" type="button" id="next-btn" onclick="closeOrNextQuiz()">繼續</button>
+      </div>
+      <div id="feedback-text" class="feedback-text"></div>
+    </div>
+  </div>
+
+  <div id="end-overlay" class="overlay hidden">
+    <div class="title-box">
+      <h1 id="end-title">結算畫面</h1>
+      <p id="end-story" class="story"></p>
+      <p id="end-stats" style="font-size:15px;color:#38bdf8;font-weight:bold;margin-bottom:14px;"></p>
+      <div class="btn-row">
+        <button class="btn-primary" type="button" onclick="restartGame()">重新挑戰</button>
+        <button class="btn-secondary" type="button" onclick="downloadCSV()">下載 questions.csv</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="mobile-controls">
+  <div class="dpad">
+    <div></div>
+    <button class="ctrl-btn" type="button" data-dir="up">▲</button>
+    <div></div>
+    <button class="ctrl-btn" type="button" data-dir="left">◀</button>
+    <button class="ctrl-btn" type="button" data-dir="down">▼</button>
+    <button class="ctrl-btn" type="button" data-dir="right">▶</button>
+  </div>
+  <button class="action-btn" type="button" onclick="triggerInteract()">互動</button>
+</div>
+<div class="footer-tip">電腦：WASD / 方向鍵移動、空白鍵答題｜手機：下方按鍵</div>
+
+<script src="sketch.js"></script>
+</body>
+</html>
